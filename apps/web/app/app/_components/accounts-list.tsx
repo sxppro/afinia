@@ -11,8 +11,10 @@ import {
 } from 'afinia-common/schema';
 import { and, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import Link from 'next/link';
+import { connection } from 'next/server';
 
 const AccountsList = async () => {
+  await connection();
   /**
    * Get accounts sorted by latest activity
    */

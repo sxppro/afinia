@@ -58,7 +58,6 @@ const QuickAction = ({
 };
 
 const QuickActions = async () => {
-  // TODO: Cache Components adoption. Added to unblock the build: remove this boundary to re-trigger the error and review the documented options.
   await connection();
   const range = {
     start: startOfMonth(getStartOfDay()),
