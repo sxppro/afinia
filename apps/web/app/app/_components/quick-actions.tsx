@@ -12,6 +12,35 @@ import { endOfMonth, startOfMonth } from 'date-fns';
 import { sum } from 'drizzle-orm';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { cache, Suspense } from 'react';
+
+/**
+ * This month's spending breakdown by parent category
+ */
+const getMonthSpendingBreakdown = cache(async () => {
+  await connection();
+  const range = {
+    start: startOfMonth(getStartOfDay()),
+    end: endOfMonth(getStartOfDay()),
+  };
+  const spending = await getExternalTransactions({
+    select: {
+      id: transactionExternalTable.category_parent_id,
+      value: sum(transactionExternalTable.value_in_base_units).mapWith(Number),
+    },
+    range,
+  }).groupBy(transactionExternalTable.category_parent_id);
+
+  return new Map(spending.map((item) => [item.id, item.value]));
+});
+
+const QuickActionAmount = async ({ id }: { id: string }) => {
+  const spending = await getMonthSpendingBreakdown();
+
+  return (
+    <CurrencyFlow className="text-xl font-bold" value={spending.get(id) ?? 0} />
+  );
+};
 
 export const QuickActionsLoading = () => {
   return (
@@ -31,17 +60,9 @@ export const QuickActionsLoading = () => {
 
 /**
  * Single quick action tile
- * @param param0 category id, name and amount spent
+ * @param param0 category id and name
  */
-const QuickAction = ({
-  id,
-  name,
-  value,
-}: {
-  id: string;
-  name: string;
-  value: number;
-}) => {
+const QuickAction = ({ id, name }: { id: string; name: string }) => {
   return (
     <Link href={`${siteConfig.baseLinks.spending}/${id}`} key={id}>
       <Card className={cn('rounded-3xl p-4', colours[id]?.background)}>
@@ -50,7 +71,9 @@ const QuickAction = ({
             <CategoryIcon category={id} />
           </div>
           <p>{name}</p>
-          <CurrencyFlow className="text-xl font-bold" value={value} />
+          <Suspense fallback={<Skeleton className="h-7 w-16 opacity-20" />}>
+            <QuickActionAmount id={id} />
+          </Suspense>
         </CardContent>
       </Card>
     </Link>
@@ -58,45 +81,16 @@ const QuickAction = ({
 };
 
 const QuickActions = async () => {
-  await connection();
-  const range = {
-    start: startOfMonth(getStartOfDay()),
-    end: endOfMonth(getStartOfDay()),
-  };
-  const [spending, categories] = await Promise.all([
-    getExternalTransactions({
-      select: {
-        id: transactionExternalTable.category_parent_id,
-        name: transactionExternalTable.category_parent,
-        value: sum(transactionExternalTable.value_in_base_units).mapWith(
-          Number
-        ),
-      },
-      range,
-    }).groupBy(
-      transactionExternalTable.category_parent_id,
-      transactionExternalTable.category_parent
-    ),
-    getParentCategories(),
-  ]);
-  /**
-   * Merge results to include all categories,
-   * including those with no spending & sort
-   * by alphabetical order
-   */
-  const spendingMap = new Map(spending.map((item) => [item.id, item.value]));
-  const spendingByCategory = categories
-    .map((category) => ({
-      id: category.category_id,
-      name: category.category_name,
-      value: spendingMap.get(category.category_id) ?? 0,
-    }))
-    .sort((a, b) => (a.id > b.id ? 1 : -1));
+  const categories = await getParentCategories();
+  const quickActions = categories.map((category) => ({
+    id: category.category_id,
+    name: category.category_name,
+  }));
 
   return (
     <div className="grid grid-cols-2 gap-2">
-      {spendingByCategory.map((category) => (
-        <QuickAction key={category.id} {...category} />
+      {quickActions.map((category) => (
+        <QuickAction key={category.id} id={category.id} name={category.name} />
       ))}
     </div>
   );

@@ -8,7 +8,9 @@ import { siteConfig } from '@/lib/siteConfig';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import AccountBalanceTimeline from './_components/account-balance-timeline';
+import AccountBalanceTimeline, {
+  AccountBalanceTimelineLoading,
+} from './_components/account-balance-timeline';
 import AccountBalanceTotal from './_components/account-balance-total';
 import AccountsList from './_components/accounts-list';
 import AppHomePageHeader from './_components/page-header';
@@ -32,7 +34,7 @@ const AppHome = ({
             <ToggleBalanceVisibility size="icon-xl" />
           </div>
         </div>
-        <Suspense fallback={<Skeleton className="h-56 w-full" />}>
+        <Suspense fallback={<AccountBalanceTimelineLoading />}>
           <AccountBalanceTimeline searchParams={searchParams} />
         </Suspense>
       </div>
