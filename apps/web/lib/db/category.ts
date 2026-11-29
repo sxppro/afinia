@@ -24,7 +24,7 @@ export const getCategoryById = (id: string) => {
  */
 export const getCategoryDetails = async (id: string) => {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   const [row] = await getCategoryById(id);
   return row ?? null;
 };
