@@ -1,5 +1,5 @@
 import { categoryTable } from 'afinia-common/schema';
-import { eq, isNotNull, isNull } from 'drizzle-orm';
+import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { cacheLife } from 'next/cache';
 import { db } from './client';
@@ -40,7 +40,8 @@ export const getParentCategories = async () => {
   return await db
     .select()
     .from(categoryTable)
-    .where(isNull(categoryTable.category_parent_id));
+    .where(isNull(categoryTable.category_parent_id))
+    .orderBy(asc(categoryTable.category_id));
 };
 
 /**
