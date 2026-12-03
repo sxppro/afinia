@@ -83,6 +83,18 @@ const AppHome = ({
           }
         >
           <TransactionList options={{ limit: SMALL_PAGE_SIZE }} />
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <Link
+                href={siteConfig.baseLinks.transactions}
+                className="w-full text-fuchsia-600 dark:text-fuchsia-400"
+              >
+                View all transactions
+              </Link>
+            }
+          />
         </Suspense>
       </div>
     </div>
