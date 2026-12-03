@@ -59,13 +59,13 @@ export const QuickActionsLoading = () => {
   return (
     <div className="flex flex-col gap-2">
       {[...Array(4)].map((_, i) => (
-        <Card className="bg-muted/50 rounded-3xl p-4" key={i}>
+        <Card className="rounded-3xl bg-transparent p-4" key={i}>
           <CardContent className="flex items-center justify-between gap-4 p-0">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 shrink-0 rounded-lg" />
               <div className="flex flex-col gap-1">
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-7 w-16" />
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-6 w-16" />
               </div>
             </div>
             <Skeleton className="h-12 w-28" />
@@ -108,7 +108,7 @@ const QuickAction = ({
               <CategoryIcon category={id} />
             </div>
             <div className="flex min-w-0 flex-col">
-              <p className="truncate">{name}</p>
+              <p className="truncate leading-none">{name}</p>
               <CurrencyFlow
                 className="text-xl font-bold"
                 value={history.at(-1)?.value ?? 0}
