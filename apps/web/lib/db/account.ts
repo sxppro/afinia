@@ -216,15 +216,21 @@ export const getAccountBalanceByDay = ({
 
 /**
  * Get the earliest account creation date
+ * Conditional cache: cached long-term if accounts imported
  * @returns
  */
 export const getEarliestAccountCreatedAt = async () => {
   'use cache';
-  cacheLife('max');
   const [result] = await db
     .select({ date: min(accountTable.created_at).as('date') })
     .from(accountTable)
     .where(isNull(accountTable.deleted_at));
+
+  if (result?.date) {
+    cacheLife('max');
+  } else {
+    cacheLife('minutes');
+  }
 
   return result;
 };
