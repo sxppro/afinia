@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton';
 import SpendingByMonth from '@/components/vis/spending/spending-by-month';
 import { getStartOfDay, toYearMonth } from '@/lib/dateTime';
 import {
@@ -77,5 +78,12 @@ const SpendingMonthly = async () => {
     />
   );
 };
+
+export const SpendingMonthlySkeleton = () => (
+  <div className="flex flex-col gap-2">
+    <Skeleton className="h-9 w-full rounded-lg" />
+    <Skeleton className="h-72 w-full" />
+  </div>
+);
 
 export default SpendingMonthly;

@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { Skeleton } from '@/components/ui/skeleton';
 import { now } from '@/lib/dateTime';
 import { cn } from '@/lib/ui';
 import { differenceInYears } from 'date-fns';
@@ -87,6 +88,10 @@ const LONG_RANGE_OPTIONS = [
     value: 'all',
   },
 ];
+
+export const DateRangePickerLoading = () => {
+  return <Skeleton className="h-8 w-78 rounded-md" />;
+};
 
 const DateRangePicker = ({
   lowerBound,

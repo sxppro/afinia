@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Notes
+
+Do not read environment files, such as any .env\* files, under any circumstances.
+
 ## Cursor Cloud specific instructions
 
 Afinia is a **pnpm workspace monorepo** written in TypeScript:

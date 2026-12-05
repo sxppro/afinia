@@ -6,6 +6,7 @@ import {
 } from 'afinia-common/schema';
 import { differenceInCalendarYears, format, Interval } from 'date-fns';
 import { and, eq, isNull, lt, min, sql } from 'drizzle-orm';
+import { cacheLife } from 'next/cache';
 import { TZ } from '../constants';
 import { db } from './client';
 
@@ -215,13 +216,21 @@ export const getAccountBalanceByDay = ({
 
 /**
  * Get the earliest account creation date
+ * Conditional cache: cached long-term if accounts imported
  * @returns
  */
 export const getEarliestAccountCreatedAt = async () => {
+  'use cache';
   const [result] = await db
     .select({ date: min(accountTable.created_at).as('date') })
     .from(accountTable)
     .where(isNull(accountTable.deleted_at));
+
+  if (result?.date) {
+    cacheLife('max');
+  } else {
+    cacheLife('minutes');
+  }
 
   return result;
 };
