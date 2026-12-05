@@ -4,7 +4,9 @@ import { ReactNode, Suspense } from 'react';
 import SpendingHourly, {
   SpendingHourlySkeleton,
 } from './trends/spending-hourly';
-import SpendingMonthly from './trends/spending-monthly';
+import SpendingMonthly, {
+  SpendingMonthlySkeleton,
+} from './trends/spending-monthly';
 import SpendingPace from './trends/spending-pace';
 
 const Section = ({
@@ -29,6 +31,27 @@ const Section = ({
       {children}
     </Suspense>
   </section>
+);
+
+export const SpendingTrendsSkeleton = () => (
+  <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-1">
+      <Skeleton className="h-7 w-56" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+    <Separator />
+    <div className="flex flex-col gap-1">
+      <Skeleton className="h-7 w-56" />
+      <Skeleton className="mb-2 h-5 w-48" />
+      <SpendingHourlySkeleton />
+    </div>
+    <Separator />
+    <div className="flex flex-col gap-1">
+      <Skeleton className="h-7 w-56" />
+      <Skeleton className="mb-2 h-5 w-48" />
+      <SpendingMonthlySkeleton />
+    </div>
+  </div>
 );
 
 const SpendingTrends = ({
@@ -58,7 +81,7 @@ const SpendingTrends = ({
     <Section
       title="Monthly spending"
       description="Net spending over the last 12 months"
-      fallbackClassName="h-64 w-full"
+      fallback={<SpendingMonthlySkeleton />}
     >
       <SpendingMonthly />
     </Section>

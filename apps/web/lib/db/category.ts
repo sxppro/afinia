@@ -1,5 +1,5 @@
 import { categoryTable } from 'afinia-common/schema';
-import { eq, isNotNull, isNull } from 'drizzle-orm';
+import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { cacheLife } from 'next/cache';
 import { db } from './client';
@@ -19,25 +19,30 @@ export const getCategoryById = (id: string) => {
 
 /**
  * Retrieves a category and its parent
- * Cached for 1 hour
+ * Cached for 1 day
  * @returns category row, or null if not found
  */
 export const getCategoryDetails = async (id: string) => {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   const [row] = await getCategoryById(id);
   return row ?? null;
 };
 
 /**
  * Retrieves all parent categories
+ * Cached for 1 day
  * @returns
  */
-export const getParentCategories = async () =>
-  await db
+export const getParentCategories = async () => {
+  'use cache';
+  cacheLife('days');
+  return await db
     .select()
     .from(categoryTable)
-    .where(isNull(categoryTable.category_parent_id));
+    .where(isNull(categoryTable.category_parent_id))
+    .orderBy(asc(categoryTable.category_id));
+};
 
 /**
  * Retrieves all categories excluding parent categories

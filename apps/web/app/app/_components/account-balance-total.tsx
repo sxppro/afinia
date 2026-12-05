@@ -1,7 +1,9 @@
 import CurrencyFlow from '@/components/vis/currency-flow';
 import { getTotalAccountBalance } from '@/lib/db/account';
+import { connection } from 'next/server';
 
 const AccountBalanceTotal = async () => {
+  await connection();
   const [balance] = await getTotalAccountBalance();
 
   return (

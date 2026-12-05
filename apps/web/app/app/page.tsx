@@ -8,16 +8,13 @@ import { siteConfig } from '@/lib/siteConfig';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import AccountBalanceTimeline from './_components/account-balance-timeline';
+import AccountBalanceTimeline, {
+  AccountBalanceTimelineLoading,
+} from './_components/account-balance-timeline';
 import AccountBalanceTotal from './_components/account-balance-total';
 import AccountsList from './_components/accounts-list';
 import AppHomePageHeader from './_components/page-header';
 import QuickActions, { QuickActionsLoading } from './_components/quick-actions';
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 const AppHome = ({
   searchParams,
@@ -37,7 +34,7 @@ const AppHome = ({
             <ToggleBalanceVisibility size="icon-xl" />
           </div>
         </div>
-        <Suspense fallback={<Skeleton className="h-56 w-full" />}>
+        <Suspense fallback={<AccountBalanceTimelineLoading />}>
           <AccountBalanceTimeline searchParams={searchParams} />
         </Suspense>
       </div>
@@ -86,6 +83,18 @@ const AppHome = ({
           }
         >
           <TransactionList options={{ limit: SMALL_PAGE_SIZE }} />
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <Link
+                href={siteConfig.baseLinks.transactions}
+                className="w-full text-fuchsia-600 dark:text-fuchsia-400"
+              >
+                View all transactions
+              </Link>
+            }
+          />
         </Suspense>
       </div>
     </div>

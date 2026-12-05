@@ -3,8 +3,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const AppLoading = () => {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="h-12"></div>
+    <div className="flex flex-col gap-4" role="status" aria-busy="true">
+      <span className="sr-only">Loading...</span>
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-12 shrink-0 rounded-full" />
+        <Skeleton className="h-8 w-40" />
+      </div>
       <Skeleton className="h-20" />
       <Separator />
       <Skeleton className="h-96" />
