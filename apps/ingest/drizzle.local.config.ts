@@ -1,5 +1,5 @@
 /**
- * Local development Drizzle config - not for deployed environments
+ * Local development Drizzle config
  *
  * The default `drizzle.config.ts` reads the database URL from SST
  * (`Resource.DATABASE_URL`), which requires AWS credentials. This config reads
@@ -9,8 +9,14 @@
  */
 import { defineConfig } from 'drizzle-kit';
 
-if (!process.env.DATABASE_URL) {
-  throw new Error('Please provide DATABASE_URL');
+const url = process.env.DATABASE_URL ?? '';
+
+const { hostname } = new URL(url);
+// Check if local db connection string
+if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname)) {
+  throw new Error(
+    `Error: drizzle.local.config.ts only targets a local database, got host "${hostname}"`
+  );
 }
 
 export default defineConfig({
@@ -20,7 +26,6 @@ export default defineConfig({
     '../../packages/common/db/schema/auth.ts',
   ],
   out: './drizzle',
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
+  schemaFilter: ['public', 'afinia'],
+  dbCredentials: { url },
 });
