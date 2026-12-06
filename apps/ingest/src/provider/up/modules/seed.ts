@@ -3,9 +3,9 @@ import { processCategories } from './processCategories';
 import { processTags } from './processTags';
 import { processTransactions } from './processTransactions';
 
-const PROCESS_NAME = 'loadData';
+const PROCESS_NAME = 'DB Seed';
 
-const loadData = async () => {
+const seed = async () => {
   console.log(`[${PROCESS_NAME}] Starting`);
   const accountsSynced = await processAccounts();
   const categoriesSynced = await processCategories();
@@ -19,13 +19,17 @@ const loadData = async () => {
     Transactions: ${transactionsSynced ? 'Success' : 'Incomplete'}
   `);
   console.log(`[${PROCESS_NAME}] Finished`);
+
+  return (
+    accountsSynced && categoriesSynced && tagsSynced && transactionsSynced
+  );
 };
 
-loadData()
-  .then(() => {
-    process.exit(0);
+seed()
+  .then((complete) => {
+    process.exit(complete ? 0 : 1);
   })
   .catch((error) => {
-    console.error('Error in loadData: ', error);
+    console.error(`[${PROCESS_NAME}] Error: `, error);
     process.exit(1);
   });
