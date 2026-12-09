@@ -17,22 +17,44 @@ Standard commands live in each `package.json` (`dev`, `build`, `lint`, `typechec
 ### Environment / Runtime
 
 - The dev VM runs Node 22, while `apps/ingest` targets Node 24 (its `engines.node >=24` plus the SST Node 24 Lambda runtime), so `pnpm` prints an "Unsupported engine" **warning** for it. This is expected and harmless for local web dev — installs/builds and the web dev server still succeed, so don't upgrade local Node to "fix" it.
-- `apps/web` reads env from `apps/web/.env.local` (gitignored). Several modules **throw at import** if their env vars are missing, so all of these must be set for the web app to boot: `DATABASE_URL`, `UP_API_KEY` (any non-empty value for UI-only work), `AUTH_SECRET`, `BASE_URL` (`http://localhost:3000`), `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY`. Also set `AUTH_WHITELIST` (the single email allowed to sign in) and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (may be dummy unless doing real Google login). Generate VAPID keys with `web-push`'s `generateVAPIDKeys()`.
+- `apps/web` reads env from `apps/web/.env.local`. Several modules **throw at import** if their env vars are missing, so all of these must be set for the web app to run: `DATABASE_URL`, `UP_API_KEY` (any non-empty value for UI-only work), `AUTH_SECRET`, `BASE_URL` (`https://localhost:3000`, or `http://` if falling back; see below), `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY`. Also set `AUTH_WHITELIST` (the single email allowed to sign in) and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (may be dummy values unless an actual Google login is required). Generate VAPID keys with `web-push`'s `generateVAPIDKeys()`.
 
-### Database (required, not auto-provisioned)
+### Database (Docker for local development)
 
-- Both web and ingest need Postgres via `DATABASE_URL`. There is **no** Docker/compose here; install a local Postgres (e.g. `postgresql`) yourself if it isn't present, create a DB, and point `DATABASE_URL` at it (e.g. `postgresql://postgres:postgres@localhost:5432/afinia`).
-- Migrations/seed scripts (`db:generate/migrate/seed`) are wired through **SST** (`sst shell`), which needs AWS credentials. To set up the schema **locally without AWS**, use `apps/ingest/drizzle.local.config.ts` (reads `DATABASE_URL` from the env) with drizzle-kit directly:
+- Both web and ingest need Postgres via `DATABASE_URL`. Locally this is the Postgres container in `/docker-compose.yml`. Requires Docker running.
+- `db:generate/migrate/seed` (no `-local` suffix) are wired through **SST** (`sst shell`), need AWS credentials and intended to target the **hosted** DB. Don't run them for local work.
+- Local setup is done with the `-local` scripts in `apps/ingest`. They read `apps/ingest/.env.local`:
+
   ```bash
-  cd apps/ingest
-  DATABASE_URL=postgresql://postgres:postgres@localhost:5432/afinia \
-    pnpm exec drizzle-kit push --config=drizzle.local.config.ts --force
+  # apps/ingest/.env.local
+  DATABASE_URL=postgresql://postgres:example@localhost:5432/afinia
+  UP_API_KEY=<Up personal access token>   # only needed for seeding actual data
+
+  pnpm db:up                                     # start Postgres
+  pnpm --filter afinia-ingest db:migrate-local   # create schema (drizzle-kit push)
+  pnpm --filter afinia-ingest db:seed-local      # load accounts/categories/tags/transactions from the Up API
+  pnpm --filter afinia-ingest db:reset-local     # wipe the volume and redo all of the above
+  pnpm db:remove                                 # stop Postgres AND delete its volume (data is lost)
   ```
-  App tables live in the `afinia` Postgres schema; better-auth tables live in `public`. Tables have RLS enabled but no policies — connecting as a superuser/owner (e.g. `postgres`) bypasses RLS, which is what the app relies on locally.
+
+- `db:seed-local` runs the same `seed.ts` as `db:seed`, setting SST's env vars directly instead of using `sst shell`. It needs a valid `UP_API_KEY` and exits with a non-zero code if any sync step is incomplete.
+- Use `db:migrate-local`, not `drizzle-kit migrate`, for a fresh local DB.
+- App tables live in the `afinia` Postgres schema; better-auth tables live in `public`. `drizzle.local.config.ts` sets `schemaFilter: ['public', 'afinia']`. Without it, push doesn't see the `afinia` views and fails.
+- Tables have RLS but no policies.
+- Inspect the DB with `docker compose exec db psql -U postgres afinia`.
+- Point `apps/web/.env.local`'s `DATABASE_URL` at the same local URL to run the web app against it.
+
+### Running the web app (https, falling back to http)
+
+- Prefer https: `pnpm web:dev --experimental-https` with `BASE_URL=https://localhost:3000`. Next generates a self-signed certificate into `apps/web/certificates/` (gitignored) via mkcert, which may prompt for your password the first time to trust its local CA.
+- If that doesn't work, fall back to plain `pnpm web:dev` with `BASE_URL=http://localhost:3000`.
+- `BASE_URL`'s protocol **must match** how the server is running. better-auth derives the session cookie from it: https gives a `Secure` cookie named `__Secure-better-auth.session_token`, which the browser never sends over http, so a mismatch will cause a redirect loop to `/login`. Restart the dev server after changing `BASE_URL`.
 
 ### Auth: logging in locally
 
-- The only login provider configured is **Google OAuth**, gated by an email whitelist (`AUTH_WHITELIST`), so normal login can't be completed headlessly. To reach the OAuth-gated `/app` routes locally, mint a session directly with `apps/web/scripts/dev-create-session.ts` — it inserts a whitelisted user + `session` row and prints a validly-signed `better-auth.session_token` cookie. Set that cookie in the browser (DevTools → Application → Cookies) or send it as a `Cookie:` header with curl. The session cookie is httpOnly.
+- The only login provider configured is **Google OAuth**, gated by an email whitelist, so normal login can't be completed headlessly. `apps/web/proxy.ts` redirects every `/app/*` request without a valid session to `/login`.
+- To get a session locally, run `pnpm --filter afinia-web dev:session`. It inserts the whitelisted user and a `session` row into the **local** DB, refusing a non-localhost `DATABASE_URL`, and prints `COOKIE_NAME` and `COOKIE_VALUE`. The cookie name comes from the auth config: with a https `BASE_URL` it is `__Secure-better-auth.session_token`. The cookie is httpOnly.
+- For agent-browser, use `pnpm --filter afinia-web dev:login` instead (see `apps/web/AGENTS.md`). For curl, send `-k -H "Cookie: $COOKIE_NAME=$COOKIE_VALUE"`.
 
 ### Known caveat: writes hit the Up Banking API
 
