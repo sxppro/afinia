@@ -1,6 +1,8 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import SpendingGlow from '@/components/vis/spending/spending-glow';
 import { getEarliestAccountCreatedAt } from '@/lib/db/account';
 import { SearchParam } from '@/lib/types';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import SpendingMonthToggle from '../_components/overview/spending-month-toggle';
 import SpendingOverview from '../_components/overview/spending-overview';
@@ -14,6 +16,7 @@ const SpendingOverviewMonth = async ({
 }: {
   searchParams: SearchParams;
 }) => {
+  await connection();
   const [{ month }, earliest] = await Promise.all([
     monthLoader(searchParams),
     getEarliestAccountCreatedAt(),
@@ -28,19 +31,24 @@ const SpendingOverviewMonth = async ({
   } = resolveSpendingMonth(month, earliest?.date);
 
   return (
-    <SpendingMonthToggle
-      months={months}
-      selected={selectedMonth}
-      currentMonth={currentMonth}
-    >
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-        <SpendingOverview
-          range={range}
-          previousRange={previousRange}
-          monthLabel={selectedMonthLabel}
-        />
+    <>
+      <Suspense>
+        <SpendingGlow key={selectedMonth} range={range} />
       </Suspense>
-    </SpendingMonthToggle>
+      <SpendingMonthToggle
+        months={months}
+        selected={selectedMonth}
+        currentMonth={currentMonth}
+      >
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+          <SpendingOverview
+            range={range}
+            previousRange={previousRange}
+            monthLabel={selectedMonthLabel}
+          />
+        </Suspense>
+      </SpendingMonthToggle>
+    </>
   );
 };
 

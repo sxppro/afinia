@@ -2,6 +2,7 @@ import ToggleBalanceVisibility from '@/components/misc/toggle-balance-visibility
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import SpendingGlow from '@/components/vis/spending/spending-glow';
 import TransactionList from '@/components/vis/transaction/transaction-list';
 import { SMALL_PAGE_SIZE } from '@/lib/constants';
 import { siteConfig } from '@/lib/siteConfig';
@@ -22,7 +23,10 @@ const AppHome = ({
   searchParams: Promise<{ range?: string }>;
 }) => {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="relative isolate flex flex-col gap-4">
+      <Suspense>
+        <SpendingGlow />
+      </Suspense>
       <AppHomePageHeader />
       <div className="flex flex-col gap-2">
         <div>

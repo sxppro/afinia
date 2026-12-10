@@ -68,6 +68,13 @@ export const colours: {
   },
 };
 
+/**
+ * Retrieve CSS colour variable for a category
+ * @returns CSS variable, e.g. var(--color-up-home).
+ */
+export const categoryColourVar = (id: string) =>
+  `var(--color-up-${id in colours ? id : 'uncategorised'})`;
+
 export const cn = (...inputs: ClassValue[]) => {
   return twMerge(clsx(inputs));
 };

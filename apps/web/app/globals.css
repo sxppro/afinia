@@ -212,3 +212,59 @@
     display: none;
   }
 }
+
+/* Spending glow fade curve: alpha ≈ (1 - y)²  */
+.spending-glow {
+  --spending-glow-fade: linear-gradient(
+    to bottom,
+    #000 0%,
+    rgb(0 0 0 / 0.766) 12.5%,
+    rgb(0 0 0 / 0.563) 25%,
+    rgb(0 0 0 / 0.391) 37.5%,
+    rgb(0 0 0 / 0.25) 50%,
+    rgb(0 0 0 / 0.141) 62.5%,
+    rgb(0 0 0 / 0.063) 75%,
+    rgb(0 0 0 / 0.016) 87.5%,
+    transparent 100%
+  );
+  mask-image: var(--spending-glow-fade);
+
+  /* Desktop: soften sides when page is narrower than screen */
+  @media (width >= 48rem) {
+    mask-image:
+      var(--spending-glow-fade),
+      linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spending-glow-light {
+    transform-origin: 50% 0;
+    animation: spending-glow-breathe 11s ease-in-out infinite alternate;
+  }
+  .spending-glow-layer:not(:first-child) {
+    animation: spending-glow-sway var(--duration) ease-in-out var(--delay)
+      infinite alternate;
+  }
+}
+
+@keyframes spending-glow-breathe {
+  from {
+    transform: scaleY(0.95);
+    opacity: 0.88;
+  }
+  to {
+    transform: scaleY(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes spending-glow-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1));
+  }
+  to {
+    transform: translateX(var(--sway));
+  }
+}

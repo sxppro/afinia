@@ -7,7 +7,7 @@ import SpendingViewTabs from '../_components/spending-view-tabs';
 
 const SpendingViewsLayout = ({ children }: { children: ReactNode }) => {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="relative isolate flex flex-col gap-4">
       <div className="flex justify-between">
         <div className="flex items-center gap-4">
           <Button
