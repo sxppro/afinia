@@ -10,6 +10,8 @@
     "db:generate": "pnpm --filter afinia-ingest db:generate",
     "db:migrate": "pnpm --filter afinia-ingest db:migrate",
     "db:seed": "pnpm --filter afinia-ingest db:seed",
+    "db:up": "pnpm --filter afinia-ingest db:up",
+    "db:remove": "pnpm --filter afinia-ingest db:remove",
     "ingest:deploy": "pnpm --filter afinia-ingest deploy:prod",
     "web:dev": "pnpm --filter afinia-web dev",
     "sso": "pnpm --filter afinia-ingest sso"

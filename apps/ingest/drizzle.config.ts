@@ -14,6 +14,7 @@ export default defineConfig({
     '../../packages/common/db/schema/auth.ts',
   ],
   out: './drizzle',
+  schemaFilter: ['public', 'afinia'],
   dbCredentials: {
     url: Resource.DATABASE_URL.value,
   },

@@ -1,17 +1,17 @@
 /**
- * Local development Drizzle config - not for deployed environments
+ * Local development Drizzle config
  *
  * The default `drizzle.config.ts` reads the database URL from SST
  * (`Resource.DATABASE_URL`), which requires AWS credentials. This config reads
- * `DATABASE_URL` from the environment so schema can be applied to a local
- * Postgres without SST, e.g.:
- *   DATABASE_URL=postgres://... drizzle-kit push --config=drizzle.local.config.ts
+ * `DATABASE_URL` from the environment or apps/ingest/.env.local so schema can
+ * be applied to a local Postgres without SST
  */
 import { defineConfig } from 'drizzle-kit';
+import { getLocalDbUrl } from './scripts/local-env';
 
-if (!process.env.DATABASE_URL) {
-  throw new Error('Please provide DATABASE_URL');
-}
+const url = getLocalDbUrl({
+  message: 'If you want to migrate your hosted database, run db:migrate.',
+});
 
 export default defineConfig({
   dialect: 'postgresql',
@@ -20,7 +20,6 @@ export default defineConfig({
     '../../packages/common/db/schema/auth.ts',
   ],
   out: './drizzle',
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
+  schemaFilter: ['public', 'afinia'],
+  dbCredentials: { url },
 });

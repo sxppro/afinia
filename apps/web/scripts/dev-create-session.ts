@@ -1,20 +1,21 @@
 /**
  * Local development auth helper - not for deployed environments
  *
- * Afinia only configures a Google OAuth provider for login, which cannot be
- * completed in a local/headless dev environment. This script creates a user
- * (matching AUTH_WHITELIST) and a better-auth session directly in the database,
- * then prints a validly-signed `better-auth.session_token` cookie so you can
- * access the OAuth-gated `/app` routes locally.
+ * This script creates a user (matching the whitelist) and a better-auth session
+ * directly in the local database, then prints a signed session cookie to access
+ * authenticated routes locally.
+ *
+ * The cookie name depends whether BASE_URL is https or not:
+ * `__Secure-better-auth.session_token`, otherwise `better-auth.session_token`.
  *
  * Usage (from apps/web, with apps/web/.env.local populated):
- *   set -a; . ./.env.local; set +a
- *   node <path-to>/tsx/dist/cli.mjs scripts/dev-create-session.ts
+ *   pnpm dev:session
  */
 import { authSchema } from 'afinia-common/schema';
 import { randomBytes } from 'crypto';
-import { auth } from '../lib/auth/config';
-import { db } from '../lib/db/client';
+import { eq } from 'drizzle-orm';
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
 
 async function makeSignature(value: string, secret: string) {
   const key = await crypto.subtle.importKey(
@@ -33,15 +34,34 @@ async function makeSignature(value: string, secret: string) {
 }
 
 async function main() {
-  const email = process.env.AUTH_WHITELIST!;
-  const secret = process.env.AUTH_SECRET!;
-  const userId = 'dev-user-1';
-  const token = randomBytes(24).toString('hex');
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      'DATABASE_URL is not set. Point it to a local DB in apps/web/.env.local.'
+    );
+  }
+
+  const { hostname } = new URL(url);
+  if (!LOCAL_HOSTS.includes(hostname)) {
+    throw new Error(
+      `This only creates sessions in a local database, got host "${hostname}". Point DATABASE_URL to a local DB.`
+    );
+  }
+
+  const email = process.env.AUTH_WHITELIST;
+  const secret = process.env.AUTH_SECRET;
+  if (!email || !secret) {
+    throw new Error('AUTH_WHITELIST and AUTH_SECRET must be set');
+  }
+
+  // Imported after the checks above so they hit the local db
+  const { auth } = await import('../lib/auth/config');
+  const { db, client } = await import('../lib/db/client');
 
   await db
     .insert(authSchema.user)
     .values({
-      id: userId,
+      id: 'dev-user-1',
       name: 'Dev User',
       email,
       emailVerified: true,
@@ -50,26 +70,36 @@ async function main() {
     })
     .onConflictDoNothing();
 
+  // Use whichever user owns the email
+  const [user] = await db
+    .select({ id: authSchema.user.id })
+    .from(authSchema.user)
+    .where(eq(authSchema.user.email, email));
+  if (!user) throw new Error(`No user found for ${email}`);
+
+  const token = randomBytes(24).toString('hex');
   await db.insert(authSchema.session).values({
     id: 'sess-' + token.slice(0, 12),
     token,
-    userId,
+    userId: user.id,
     expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     createdAt: new Date(),
     updatedAt: new Date(),
   });
 
+  const cookieName = (await auth.$context).authCookies.sessionToken.name;
   const signed = await makeSignature(token, secret);
   const cookieValue = encodeURIComponent(`${token}.${signed}`);
-  const cookieHeader = `better-auth.session_token=${cookieValue}`;
 
   const session = await auth.api.getSession({
-    headers: new Headers({ cookie: cookieHeader }),
+    headers: new Headers({ cookie: `${cookieName}=${cookieValue}` }),
   });
 
   console.log('VERIFY_SESSION_USER=' + (session?.user?.email ?? 'NULL'));
-  console.log('COOKIE_NAME=better-auth.session_token');
+  console.log('BASE_URL=' + (process.env.BASE_URL ?? 'http://localhost:3000'));
+  console.log('COOKIE_NAME=' + cookieName);
   console.log('COOKIE_VALUE=' + cookieValue);
+  await client.end();
   process.exit(session ? 0 : 1);
 }
 
